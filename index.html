@@ -39,6 +39,7 @@ input[type=text]{padding:6px 8px;border:1px solid #d3dcd9;border-radius:5px}
   <div id="bl"></div>
   <button class="b" onclick="sampleData()">Isi data contoh</button>
   <button class="b" style="margin-top:6px" onclick="resetData()">Reset data</button>
+  <div id="st" style="font-size:11px;margin-top:6px;word-break:break-word"></div>
   <div id="tot"></div>
 </aside>
 <main>
@@ -78,13 +79,21 @@ function load(){
   return seed();
 }
 let saveT;
+function setSt(t,c){ const e=document.getElementById("st"); if(e){ e.textContent=t; e.style.color=c; } }
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
   clearTimeout(saveT);
-  saveT = setTimeout(()=>fetch("/api/data",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(state)}).catch(()=>{}),300);
+  saveT = setTimeout(async()=>{
+    try {
+      const r = await fetch("/api/data",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(state)});
+      if (r.ok) setSt("Tersimpan di server ✓", "#0b7a64");
+      else { let m=""; try{ m=(await r.json()).error||""; }catch(e){} setSt("GAGAL simpan ke server ("+r.status+") "+m, "#c0392b"); }
+    } catch(e){ setSt("GAGAL terhubung ke server: "+e, "#c0392b"); }
+  },300);
 }
 async function remoteLoad(){
-  try { const r = await fetch("/api/data",{cache:"no-store"}); if (r.ok){ const d = await r.json(); if (d && Object.keys(d).length) return d; } } catch(e){}
+  try { const r = await fetch("/api/data",{cache:"no-store"}); if (r.ok){ const d = await r.json(); setSt("Terhubung ke server ✓", "#0b7a64"); if (d && Object.keys(d).length) return d; }
+    else { let m=""; try{ m=(await r.json()).error||""; }catch(e){} setSt("GAGAL baca server ("+r.status+") "+m, "#c0392b"); } } catch(e){}
   return null;
 }
 
